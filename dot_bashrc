@@ -5,16 +5,75 @@
 # If not running interactively, don't do anything
 [[ $- != *i* ]] && return
 
+# --- Shell defaults -------------------------------------------------
+# Keep before mise: this overwrites PROMPT_COMMAND
+if [[ -f ~/bin/sensible.bash ]]; then
+  source ~/bin/sensible.bash
+fi
+
+# --- Environment ----------------------------------------------------
+export EDITOR=nvim
+export TERMINAL=foot
+export BROWSER=firefox
+
+# XDG Base Directory Specification
+export XDG_CONFIG_HOME="$HOME/.config"
+export XDG_DATA_HOME="$HOME/.local/share"
+export XDG_STATE_HOME="$HOME/.local/state"
+export XDG_CACHE_HOME="$HOME/.cache"
+
+export GOPATH="$XDG_DATA_HOME"/go
+export CARGO_HOME="$XDG_DATA_HOME"/cargo
+export RUSTUP_HOME="$XDG_DATA_HOME"/rustup
+
+# Add scripts path safely
+if [[ ":$PATH:" != *":$HOME/Scripts:"* ]]; then
+  export PATH="$PATH:$HOME/Scripts"
+fi
+
+# --- Aliases --------------------------------------------------------
 alias ls='ls --color=auto'
 alias grep='grep --color=auto'
-PS1='[\u@\h \W]\$ '
 
-bind '"\e[A":history-search-backward' # history with arrow up key
-bind '"\e[B":history-search-forward' # history with arrow down key
+# --- Package management ---------------------------------------------
+alias update='yay -Syu'
+alias updates='checkupdates; yay -Qua'
+alias pkg_size="pacman -Qi | awk '/^Name/{n=\$3} /^Installed Size/{print \$4\$5\"\t\"n}' | sort -hr"
 
-# Git prompt
-. /usr/share/git/completion/git-prompt.sh
-PS1='[\u@\h \W$(__git_ps1 " (%s)")]\$ '
+# Run occasionally
+alias clean-aur-cache='yay -Sc --aur'
 
-# Custom environment variables
-export $(envsubst < ~/.env)
+# Run monthly or when downloads are slow
+update-mirrors() {
+  local tmp rc=1
+  tmp=$(mktemp) || return
+  if rate-mirrors --save="$tmp" --entry-country=PH --max-mirrors-to-output=10 arch --max-delay=21600 && [[ -s $tmp ]]; then
+    sudo cp /etc/pacman.d/mirrorlist /etc/pacman.d/mirrorlist-backup &&
+      sudo install -o root -g root -m 644 "$tmp" /etc/pacman.d/mirrorlist &&
+      echo 'Mirrors updated. Now run: yay -Syyu' && rc=0
+  fi
+  rm -f "$tmp"
+  return "$rc"
+}
+
+# --- Tool integrations ----------------------------------------------
+export FZF_DEFAULT_OPTS="--height 40% --reverse --border"
+export FZF_CTRL_R_OPTS="--border"
+eval "$(fzf --bash)"
+
+eval "$(mise activate bash)"
+
+# --- Prompt ---------------------------------------------------------
+if [[ -r /usr/share/git/completion/git-prompt.sh ]]; then
+  source /usr/share/git/completion/git-prompt.sh
+  PS1='[\u@\h \W$(__git_ps1 " (%s)")]\$ '
+else
+  PS1='[\u@\h \W]\$ '
+fi
+
+# --- SSH keys (last: may prompt for a passphrase) -------------------
+# See `keychain man topic:env`
+KEYCHAIN_KEYS=(
+  ~/.ssh/id_ed25519
+)
+eval "$(keychain add --eval --quiet "${KEYCHAIN_KEYS[@]}")"
