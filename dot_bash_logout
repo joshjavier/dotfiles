@@ -1,0 +1,5 @@
+#
+# ~/.bash_logout
+#
+
+if [[ $(tty) == /dev/tty[0-9]* ]]; then reset; fi
