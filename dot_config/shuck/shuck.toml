@@ -1,0 +1,14 @@
+[lint]
+extend-select = ["S"]
+# ignore = ["S081"]   # uncomment if header-comment warnings get noisy
+
+[lint.per-file-ignores]
+"generated/**" = ["ALL"]
+
+[format]
+exclude = ["generated/**"]
+indent-style = "space"
+indent-width = 2
+binary-next-line = true
+switch-case-indent = true
+space-redirects = true
