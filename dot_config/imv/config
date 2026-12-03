@@ -1,0 +1,32 @@
+[options]
+# Shrink big images to fit, but don't blow small ones up to blurry full-window size
+scaling_mode = shrink
+
+# Checkerboard behind transparent PNGs/WebPs so you can see the transparency
+background = checks
+
+# Overlay hidden at start; toggle with 'd'
+# Show position in folder, filename, size and zoom
+overlay = false
+overlay_font = Monospace:14
+overlay_text = [${imv_current_index}/${imv_file_count}] ${imv_current_file} ${imv_width}x${imv_height} ${imv_scale}%
+
+# Window title with the filename, handy for window rules and taskbars
+title_text = imv - ${imv_current_file}
+
+# Keep pixel art and screenshots crisp at high zoom (default is linear)
+upscaling_method = nearest_neighbour
+
+[binds]
+# Rotate and flip
+<Ctrl+r> = rotate by 90
+<Ctrl+Shift+R> = rotate by -90
+<Ctrl+h> = flip horizontal
+<Ctrl+v> = flip vertical
+
+# Copy the current file's path, or the image itself, to the clipboard (Wayland)
+y = exec wl-copy -- "$imv_current_file"
+<Shift+Y> = exec wl-copy < "$imv_current_file"
+
+# Move the current image to the trash and go to the next one; warn if trashing fails
+<Shift+X> = exec gio trash "$imv_current_file" || notify-send "imv: trash failed"; close
