@@ -1,0 +1,12 @@
+# mpv: uosc UI (release zip -> scripts/uosc/ + fonts/)
+[".config/mpv"]
+type = "archive"
+url = "https://github.com/tomasklaen/uosc/releases/latest/download/uosc.zip"
+refreshPeriod = "168h"
+exclude = ["**/ziggy-darwin", "**/ziggy-windows.exe"]
+
+# mpv: thumbfast (timeline thumbnails, auto-detected by uosc)
+[".config/mpv/scripts/thumbfast.lua"]
+type = "file"
+url = "https://raw.githubusercontent.com/po5/thumbfast/master/thumbfast.lua"
+refreshPeriod = "168h"
