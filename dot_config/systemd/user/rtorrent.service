@@ -1,0 +1,12 @@
+[Unit]
+Description=rTorrent (in tmux)
+After=network-online.target
+
+[Service]
+Type=forking
+ExecStart=/usr/bin/tmux -L rt new-session -d -s rt rtorrent
+ExecStop=/bin/sh -c '/usr/bin/tmux -L rt send-keys -t rt C-q; while pgrep -x rtorrent >/dev/null; do sleep 1; done'
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

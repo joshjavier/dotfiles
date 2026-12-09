@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=rTorrent (magnet links)
+Comment=Send magnet links to rtorrent's watch directory
+TryExec=rtorrent-magnet
+Exec=rtorrent-magnet %u
+MimeType=x-scheme-handler/magnet;
+NoDisplay=true
+Terminal=false

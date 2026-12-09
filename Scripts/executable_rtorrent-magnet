@@ -1,0 +1,15 @@
+#!/bin/sh
+# Hand a magnet link to rtorrent by writing a tiny .torrent into its watch dir.
+# rtorrent picks it up within 10s (see watch_start in rtorrent.rc).
+set -eu
+[ $# -eq 1 ] || {
+  echo "usage: rtorrent-magnet 'magnet:?xt=urn:btih:...'" >&2
+  exit 1
+}
+uri=$1
+watch="$HOME/Downloads/torrents/watch"
+hash=$(printf '%s' "$uri" | grep -oiE 'btih:[0-9a-z]+' | cut -d: -f2)
+[ -n "$hash" ] || hash=$$
+len=$(printf '%s' "$uri" | wc -c) # bencode needs the length in bytes
+mkdir -p "$watch"
+printf 'd10:magnet-uri%d:%se' "$len" "$uri" > "$watch/meta-$hash.torrent"

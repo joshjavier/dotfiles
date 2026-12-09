@@ -1,0 +1,10 @@
+#!/bin/sh
+# rtorrent.service hash: {{ include "dot_config/systemd/user/rtorrent.service" | sha256sum }}
+# flood.service hash:    {{ include "dot_config/systemd/user/flood.service" | sha256sum }}
+set -e
+systemctl --user daemon-reload
+systemctl --user enable rtorrent.service
+command -v flood > /dev/null && systemctl --user enable flood.service
+xdg-mime default rtorrent-magnet.desktop x-scheme-handler/magnet
+
+# vim: ft=sh

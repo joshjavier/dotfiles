@@ -1,0 +1,15 @@
+[Unit]
+Description=Flood web UI for rTorrent
+After=rtorrent.service
+Requires=rtorrent.service
+
+[Service]
+# Wait for rtorrent's RPC socket (rtorrent starts asynchronously inside tmux)
+ExecStartPre=/bin/sh -c 'until [ -S %h/.local/share/rtorrent/rpc.sock ]; do sleep 1; done'
+ExecStart=/usr/bin/flood --host 127.0.0.1 --port 8112 \
+  --rundir %h/.local/share/flood \
+  --auth none --rtsocket %h/.local/share/rtorrent/rpc.sock
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,71 @@
+#############################################################################
+# rtorrent 0.16 config - movies, public trackers, Flood-compatible
+#############################################################################
+
+## Paths
+method.insert = cfg.base,     private|const|string, (cat,(system.env,HOME),"/.local/share/rtorrent/")
+method.insert = cfg.session,  private|const|string, (cat,(cfg.base),"session/")
+method.insert = cfg.logs,     private|const|string, (cat,(cfg.base),"log/")
+method.insert = cfg.download, private|const|string, (cat,(system.env,HOME),"/Downloads/torrents/incomplete/")
+method.insert = cfg.watch,    private|const|string, (cat,(system.env,HOME),"/Downloads/torrents/watch/")
+method.insert = cfg.complete, private|const|string, (cat,(system.env,HOME),"/Videos/Movies/")
+
+## Create the directories on startup
+execute.throw = sh, -c, (cat, "mkdir -p \"", (cfg.session), "\" \"", (cfg.logs), "\" \"", (cfg.download), "\" \"", (cfg.watch), "\" \"", (cfg.complete), "\"")
+
+session.path.set      = (cat,(cfg.session))
+directory.default.set = (cat,(cfg.download))
+system.cwd.set        = (directory.default)
+system.umask.set      = 0022
+
+## Logging
+log.open_file  = "log", (cat,(cfg.logs),"rtorrent.log")
+log.add_output = "errors", "log"
+log.add_output = "events", "log"
+log.execute    = (cat,(cfg.logs),"execute.log")
+
+## Watch dir: drop a .torrent here and it starts downloading
+schedule = watch_start, 10, 10, ((load.start_verbose,(cat,(cfg.watch),"*.torrent")))
+## Stop all downloads if free disk space drops below 5 GB
+schedule = low_diskspace, 5, 60, ((close_low_diskspace,5000M))
+
+# Network: a fixed port you can forward on your router
+network.listen.port.range.set  = 51413-51413
+network.listen.port.random.set = no
+## Public trackers: DHT and PEX on (needed for magnet links)
+dht.mode.set           = auto
+dht.override_port.set  = 6881
+protocol.pex.set       = yes
+protocol.encryption.set = handshake_prefer, stream_prefer
+
+## Limits (KiB/s; 0 = unlimited). An upload cap keeps the rest of your internet usable.
+throttle.global_down.max_rate.set_kb = 0
+throttle.global_up.max_rate.set_kb   = 300
+throttle.min_peers.normal.set = 30
+throttle.max_peers.normal.set = 80
+throttle.min_peers.seed.set   = 10
+throttle.max_peers.seed.set   = 40
+throttle.max_uploads.set      = 15
+throttle.max_uploads.global.set   = 100
+throttle.max_downloads.global.set = 300
+
+pieces.hash.on_completion.set = yes
+pieces.memory.max.set         = 1024M
+network.xmlrpc.size_limit.set = 4M
+
+## Seeding: stop at ratio 2.0 (or 1.0 + 200 MB uploaded)
+group.seeding.ratio.enable =
+group.seeding.ratio.min.set    = 100
+group.seeding.ratio.max.set    = 200
+group.seeding.ratio.upload.set = 200M
+
+## Move finished downloads to ~/Videos/Movies
+method.insert = d.data_path, simple, "if=(d.is_multi_file),(cat,(d.directory),/),(cat,(d.directory),/,(d.name))"
+method.insert = d.move_to_complete, simple, "d.directory.set=$argument.1=; execute=mkdir,-p,$argument.1=; execute=mv,-u,$argument.0=,$argument.1=; d.save_full_session="
+method.set_key = event.download.finished, move_complete, "d.move_to_complete=$d.data_path=,$cfg.complete="
+
+## RPC socket for Flood (local-only Unix socket, no TCP port)
+network.scgi.open_local = (cat,(cfg.base),"rpc.sock")
+execute.nothrow = chmod, 600, (cat,(cfg.base),"rpc.sock")
+
+# vim: ft=conf
